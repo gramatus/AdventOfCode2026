@@ -1,4 +1,4 @@
-import { getData, logString } from "../helpers";
+import { getData, logString } from "../helpers.js";
 
 // Add testdata (e.g. example data from the task) here when working out a solution.
 const testData = `

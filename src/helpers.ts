@@ -3,23 +3,23 @@ import { appendFileSync, readFileSync, writeFileSync } from "fs";
 export function logJsonPretty(...values: unknown[]) {
   console.log(...values.map((v) => JSON.stringify(v, null, 2)));
   appendFileSync(
-    `${__dirname}/output.log`,
+    `${import.meta.dirname}/output.log`,
     values.map((v) => JSON.stringify(v, null, 2)).join("\t") + "\n"
   );
 }
 export function logJson(...values: unknown[]) {
   console.log(...values.map((v) => JSON.stringify(v)));
   appendFileSync(
-    `${__dirname}/output.log`,
+    `${import.meta.dirname}/output.log`,
     values.map((v) => JSON.stringify(v)).join("\t") + "\n"
   );
 }
 export function logString(value: string | number | undefined) {
   console.log(value);
-  appendFileSync(`${__dirname}/output.log`, value + "\n");
+  appendFileSync(`${import.meta.dirname}/output.log`, value + "\n");
 }
 export function clearLog() {
-  writeFileSync(`${__dirname}/output.log`, "");
+  writeFileSync(`${import.meta.dirname}/output.log`, "");
 }
 /**
  *
@@ -34,5 +34,5 @@ export function getData(
 ) {
   clearLog();
   if (!useFileData && testData) return testData;
-  else return readFileSync(`${__dirname}/../data/${filename}.txt`, "utf-8");
+  else return readFileSync(`${import.meta.dirname}/../data/${filename}.txt`, "utf-8");
 }

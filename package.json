@@ -8,6 +8,7 @@
   },
   "author": "Gramatus",
   "license": "ISC",
+  "type": "module",
   "dependencies": {
     "@types/node": "26.x",
     "@typescript-eslint/eslint-plugin": "8.x",
