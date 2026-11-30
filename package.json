@@ -1,5 +1,5 @@
 {
-  "name": "adventofcode2025",
+  "name": "adventofcode2026",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
@@ -9,14 +9,15 @@
   "author": "Gramatus",
   "license": "ISC",
   "dependencies": {
-    "@prettier/plugin-xml": "3.x",
-    "@types/node": "20.x",
+    "@types/node": "26.x",
     "@typescript-eslint/eslint-plugin": "8.x",
     "@typescript-eslint/parser": "8.x",
-    "eslint": "9.x",
-    "eslint-config-prettier": "9.x",
+    "eslint": "10.x",
+    "eslint-config-prettier": "10.x",
     "eslint-plugin-prettier": "5.x",
     "prettier": "3.x",
-    "typescript": "5.x"
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "typescript": "npm:@typescript/typescript6@^6.0.2"
   }
 }
+
