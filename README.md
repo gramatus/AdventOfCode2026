@@ -1,4 +1,25 @@
-# AdventOfCode2025
+# AdventOfCode2026
+
+## How to prepare a new repo
+Create new repo, clone locally, copy base code and commit.
+
+```
+git archive HEAD | tar -x -C /repos/AdventOfCode202x
+mv src/tasks/template.ts src/
+rm src/tasks/*.*
+mv src/template.ts src/tasks/
+git add .
+git commit -m "initial commit"
+```
+
+Then update node packages to latest version:
+
+```
+npm outdated
+# Update package.json
+npm update
+npm install
+```
 
 ## How to use (for next year...)
 
