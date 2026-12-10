@@ -26,6 +26,40 @@ const colors = ["r", "o", "y", "g", "b", "v"] as const;
 type Color = (typeof colors)[number];
 type Pattern = (Color | null)[];
 
+function stringToArray(str: string): number[] {
+  // TODO: actually get some values here
+  return str.split("").map((c) => 0);
+}
+
+function initialConvolutedCode(str1: string, str2: string) {
+  const arr1 = stringToArray(str1);
+  const arr2 = stringToArray(str2);
+
+  const productLength = arr1.length + arr2.length - 1;
+
+  const values1: number[] = [];
+  const values2: number[] = [];
+  for (let x = 0; x < productLength; x++) {
+    let value1 = 0;
+    for (let i = 0; i < arr1.length; i++) {
+      value1 += arr1![i]! * x ** i;
+    }
+    values1.push(value1);
+    let value2 = 0;
+    for (let i = 0; i < arr2.length; i++) {
+      value2 += arr2![i]! * x ** i;
+    }
+    values2.push(value2);
+  }
+  const productValues = [];
+  for (let i = 0; i < productLength; i++) {
+    productValues.push(values1![i]! * values2![i]!);
+    console.log(`point${i + 1}: x:${i}, y:${values1[i]! * values2[i]!}`);
+  }
+
+  // TODO: smart stuff with those values for the product polynomial
+}
+
 function getCharGroups(pattern: string): string[] {
   const charGroups: string[] = [];
   for (const char of pattern.split("").reverse()) {
