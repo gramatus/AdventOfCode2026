@@ -24,8 +24,6 @@ const lines = data.replaceAll("\n", "").split("\n");
 
 const colors = ["r", "o", "y", "g", "b", "v"] as const;
 type Color = (typeof colors)[number];
-type Pattern = (Color | null)[];
-let productLength = -1;
 
 type ComplexValue = { real: number; imaginary: number };
 function getComplexX(k: number, n: number, direction: 1 | -1): ComplexValue {
@@ -152,7 +150,8 @@ function getColorArray(str: string, color: Color): number[] {
 function getNonWildcardArray(str: string): number[] {
   return str.split("").map((c) => (c !== "?" ? 1 : 0));
 }
-function doStuff(str: string) {
+/** I still don't know how to get the actual pattern, but I don't think that matters for the puzzle... */
+function getShortestValidPatternLength(str: string): number {
   const colorArrays = colors.map((c) => getColorArray(str, c));
   const knownPositionArray = getNonWildcardArray(str);
 
@@ -181,13 +180,14 @@ function doStuff(str: string) {
     }
     p++;
   }
-  logString(`The shortest possible p is ${p}`);
-  // TODO: figure out the pattern...
+  // logString(`The shortest possible p is ${p}`);
+  // TODO: figure out the pattern... Or maybe not?
+  return p;
 }
 
 for (const line of lines) {
   if (!line.trim()) continue; // empty line
   // Handle each line here, then add the result to sum
-  doStuff(line);
+  sum = getShortestValidPatternLength(line);
 }
 logString("Result: " + sum);
