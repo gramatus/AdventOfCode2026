@@ -27,34 +27,15 @@ type Color = (typeof colors)[number];
 type Pattern = (Color | null)[];
 let productLength = -1;
 
-function stringToArray(str: string, fullLength: number): number[] {
-  const arr = new Array<number>(fullLength);
-  str.split("").forEach((c, idx) => {
-    for (let i = 0; i < colors.length; i++) {
-      if (c === colors[i]) {
-        arr[idx] = i + 1;
-        return;
-      }
-    }
-    if (c === "?") {
-      arr[idx] = 0;
-      return;
-    }
-    throw new Error(
-      "Should never get here - char does not match expected values"
-    );
-  });
-  return arr;
-}
 type ComplexValue = { real: number; imaginary: number };
-function getComplexX(k: number, n: number): ComplexValue {
-  const angle = (2 * Math.PI * k) / n; // radians: k/N of a full turn
+function getComplexX(k: number, n: number, direction: 1 | -1): ComplexValue {
+  const angle = (direction * 2 * Math.PI * k) / n; // radians: k/N of a full turn
   const real = Math.cos(angle); // horizontal part
   const imaginary = Math.sin(angle); // the i part
   return { real, imaginary };
 }
 function nearestPowerOf2(n: number) {
-  return 1 << (31 - Math.clz32(n));
+  return 1 << (32 - Math.clz32(n));
 }
 function multiplyComplexValues(
   first: ComplexValue,
@@ -77,20 +58,32 @@ function addComplexValues(
 function getNegativeComplexValue(x: ComplexValue): ComplexValue {
   return { real: x.real * -1, imaginary: x.imaginary * -1 };
 }
+function getComplexValueFromNumber(value: number): ComplexValue {
+  return { real: value, imaginary: 0 };
+}
+function fftToValueForm(coefficients: number[]): ComplexValue[] {
+  return fft(
+    coefficients.map((c) => getComplexValueFromNumber(c)),
+    1
+  );
+}
+function fftToCoefficients(values: ComplexValue[]): number[] {
+  return fft(values, -1).map((r) => Math.round(r.real / values.length));
+}
 
 /**
  * Remember this only looks at one of those polynomials...
  * @param coefficients the coefficients to turn into value form
  * @returns the value form that matches the coefficient form of the array
  */
-function fft(coefficients: number[]): ComplexValue[] {
+function fft(coefficients: ComplexValue[], direction: 1 | -1): ComplexValue[] {
   const n = coefficients.length;
   if (n === 1) {
-    return [{ real: coefficients[0]!, imaginary: 0 }];
+    return [coefficients[0]!];
   }
   const split = SplitCoefficients(coefficients);
-  const evenValues = fft(split.evenPolynomials);
-  const oddValues = fft(split.oddPolynomials);
+  const evenValues = fft(split.evenPolynomials, direction);
+  const oddValues = fft(split.oddPolynomials, direction);
   const result = new Array<ComplexValue>(n);
   // since (-x)² equals x², we only need to calculate the negative value once (the squared bit is already calculated)
   for (let k = 0; k < n / 2; k++) {
@@ -99,7 +92,7 @@ function fft(coefficients: number[]): ComplexValue[] {
     // Since we inside the fft are calculating only half of a polynomial (either the odd or even half),
     // the number of points are n/2 for the full polynomial. That means the X-values we get here are for the double angles, thus this is kinda the x-squared we want.
     // Or at least one level down (which is where we get "evenValues" and "oddValues") that is so.
-    const x = getComplexX(k, n);
+    const x = getComplexX(k, n, direction);
 
     const EofXsquared = evenValues[k]!;
     const OofXsquared = oddValues[k]!;
@@ -118,12 +111,14 @@ function fft(coefficients: number[]): ComplexValue[] {
 }
 
 type SplitCoefficients = {
-  evenPolynomials: number[];
-  oddPolynomials: number[];
+  evenPolynomials: ComplexValue[];
+  oddPolynomials: ComplexValue[];
 };
-function SplitCoefficients(parentPolynomial: number[]): SplitCoefficients {
-  const evenPolynomials: number[] = [];
-  const oddPolynomials: number[] = [];
+function SplitCoefficients(
+  parentPolynomial: ComplexValue[]
+): SplitCoefficients {
+  const evenPolynomials: ComplexValue[] = [];
+  const oddPolynomials: ComplexValue[] = [];
   for (let i = 0; i < parentPolynomial.length; i = i + 2) {
     evenPolynomials.push(parentPolynomial[i]!);
     oddPolynomials.push(parentPolynomial[i + 1]!);
@@ -131,142 +126,67 @@ function SplitCoefficients(parentPolynomial: number[]): SplitCoefficients {
   return { evenPolynomials, oddPolynomials };
 }
 
-function initialConvolutedCode(str1: string, str2: string) {
+function autoCorrelate(str_arr: number[]): number[] {
   // Compute nearest lower power of 2 for n in [1, 2**31-1]:
-  const productLength = nearestPowerOf2(str1.length + str2.length - 1);
-
-  const arr1 = stringToArray(str1, productLength);
-  const arr2 = stringToArray(str2, productLength);
-
-  // const distanceToOpposite = productLength / 2;
+  const productLength = nearestPowerOf2(str_arr.length + str_arr.length - 1);
+  const paddedArray1 = new Array<number>(productLength).fill(0);
+  const paddedArray2 = new Array<number>(productLength).fill(0);
+  for (let i = 0; i < str_arr.length; i++) {
+    paddedArray1[i] = str_arr[i]!;
+    paddedArray2[i] = str_arr[str_arr.length - 1 - i]!;
+  }
 
   const productValues: ComplexValue[] = [];
-  const valueForm1 = fft(arr1);
-  const valueForm2 = fft(arr2);
+  const valueForm1 = fftToValueForm(paddedArray1);
+  const valueForm2 = fftToValueForm(paddedArray2);
 
   for (let k = 0; k < productLength; k++) {
     productValues.push(multiplyComplexValues(valueForm1[k]!, valueForm2[k]!));
   }
-  // TODO: we now have that valueForm of the polynomial product and can start doing some interesting things
+  return fftToCoefficients(productValues);
 }
 
-function getCharGroups(pattern: string): string[] {
-  const charGroups: string[] = [];
-  for (const char of pattern.split("").reverse()) {
-    const charGroup = `[${char}?]`;
-    charGroups.push(charGroup);
+function getColorArray(str: string, color: Color): number[] {
+  return str.split("").map((c) => (c === color ? 1 : 0));
+}
+function getNonWildcardArray(str: string): number[] {
+  return str.split("").map((c) => (c !== "?" ? 1 : 0));
+}
+function doStuff(str: string) {
+  const colorArrays = colors.map((c) => getColorArray(str, c));
+  const knownPositionArray = getNonWildcardArray(str);
+
+  const colorCorrelations = colorArrays.map((ca) => autoCorrelate(ca));
+  const knownPositionCorrelation = autoCorrelate(knownPositionArray);
+  const matchingPositions: number[] = [];
+  const verdicts: number[] = [];
+  for (let d = 0; d < str.length; d++) {
+    matchingPositions[d] = colorCorrelations
+      .map((cc) => cc[d]!)
+      .reduce((prev, n) => prev + n, 0);
+    verdicts[d] = knownPositionCorrelation[d]! - matchingPositions[d]!;
   }
-  return charGroups;
-}
-function getOptionalPart(charGroups: string[]): string {
-  let optionalPart = "";
-  charGroups.forEach((charGroup, idx) => {
-    if (idx === 0) {
-      optionalPart += `${charGroup}?`;
-    } else {
-      optionalPart = `(${charGroup}${optionalPart})?`;
-    }
-  });
-  return optionalPart;
-}
-function getPatternRegExp(pattern: string): RegExp {
-  const charGroups = getCharGroups(pattern);
-  const optionalPart = getOptionalPart(charGroups);
-  const re = new RegExp(
-    `^(${charGroups.reverse().join("")})+${optionalPart}?$`,
-    "i"
-  );
-  return re;
-}
-/**
- * A RegExp that requires the pattern at least twice. If you don't match that, you are not a candidate for later (I think).
- */
-function getPatternValidationRegExp(
-  pattern: string,
-  unknownLength: number,
-  minRepeats: number
-): RegExp {
-  const charGroups = getCharGroups(pattern);
-  const op = getOptionalPart(charGroups);
-  const cg = `(${charGroups.reverse().join("")})`;
-  const up = `.{${unknownLength}}`;
-  const re = new RegExp(
-    `^(${cg}${up}?){${minRepeats},}(${op}){1}.{0,${unknownLength - 1}}$`,
-    "i"
-  );
-  return re;
-}
-
-function checkLine(line: Pattern, fullLine: string): number {
-  let lastPatterns: string[] = [];
-  let charIndex = 0;
-  for (const char of line) {
-    charIndex++;
-    // logString(`next: #${charIndex} = ${char}`);
-    const repeatHint = 10; // Be bold and guess that the pattern repeats at least this many times. Lower if that gives no matches.
-    const maxUnknownSize = Math.floor(line.length / repeatHint - charIndex);
-
-    const newPatterns: string[] = [];
-    const nextColors = char === null ? colors : [char];
-    for (const color of nextColors) {
-      for (let i = 0; i < lastPatterns.length || i < 1; i++) {
-        const pattern = (lastPatterns[i] ?? "") + color;
-        const re = getPatternRegExp(pattern);
-        // logString(`${re.source}`);
-        if (re.test(fullLine)) {
-          // WE HAVE A WINNER!
-          logString(`WINNER: ${pattern}`);
-          return pattern.length;
-        }
-        let isPossiblePattern = false;
-        for (let L = 0; L < maxUnknownSize + 1; L++) {
-          const validationRe = getPatternValidationRegExp(
-            pattern,
-            L,
-            repeatHint
-          );
-          if (validationRe.test(fullLine)) {
-            // logString(`kept: ${pattern}`);
-            // logString(`${validationRe.source}`);
-            isPossiblePattern = true;
-          } else {
-            // logString(`NOT kept: ${pattern}`);
-          }
-        }
-        if (isPossiblePattern) {
-          newPatterns.push(pattern);
-        }
+  let p = 1;
+  while (p < str.length) {
+    let allGood = true;
+    for (let d = p; d < str.length; d += p) {
+      if (verdicts[d]! > 0) {
+        allGood = false;
+        break;
       }
     }
-    logString(
-      `patternList size: ${newPatterns.length} at charIndex ${charIndex} with maxUnknownSize ${maxUnknownSize}`
-    );
-    lastPatterns = newPatterns;
-    // logString(`patterns: ${JSON.stringify([...lastPatterns])}`);
+    if (allGood) {
+      break; // all values of d that is a multiple of p are good up to the end of str - this pattern matches
+    }
+    p++;
   }
-  throw new Error("NO WINNER???");
-}
-
-function isColor(char: string): char is Color {
-  if (!colors.includes(char as Color)) {
-    throw new Error("Wrong input?");
-  }
-  return true;
+  logString(`The shortest possible p is ${p}`);
+  // TODO: figure out the pattern...
 }
 
 for (const line of lines) {
   if (!line.trim()) continue; // empty line
   // Handle each line here, then add the result to sum
-  // logString(`line: ${line}`);
-  const pattern: Pattern = [];
-  for (const char of line.split("")) {
-    if (char === "?") {
-      pattern.push(null);
-    } else if (isColor(char)) {
-      pattern.push(char);
-    }
-  }
-  logString(`line:\n${line}\n`);
-  sum += checkLine(pattern, line);
+  doStuff(line);
 }
 logString("Result: " + sum);
