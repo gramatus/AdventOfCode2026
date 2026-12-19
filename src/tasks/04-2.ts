@@ -161,10 +161,11 @@ function doStuff(str: string) {
   const matchingPositions: number[] = [];
   const verdicts: number[] = [];
   for (let d = 0; d < str.length; d++) {
+    const lagIndex = str.length - 1 + d;
     matchingPositions[d] = colorCorrelations
-      .map((cc) => cc[d]!)
+      .map((cc) => cc[lagIndex]!)
       .reduce((prev, n) => prev + n, 0);
-    verdicts[d] = knownPositionCorrelation[d]! - matchingPositions[d]!;
+    verdicts[d] = knownPositionCorrelation[lagIndex]! - matchingPositions[d]!;
   }
   let p = 1;
   while (p < str.length) {
